@@ -6,7 +6,7 @@ import { loadFavs } from '../utils/localStorage'
 
 export default function Main() {
   const dispatch = useDispatch()
-  const list = useSelector(selectAll)
+  const list = useSelector(selectAll) || []
   const status = useSelector(selectStatus)
   const error = useSelector(selectError)
 
@@ -21,14 +21,14 @@ export default function Main() {
   if (status === 'failed') return (
     <div className="p-8">
       <div className="mb-2 text-red-400">불러오기 실패</div>
-      <pre className="text-sm opacity-80 whitespace-pre-wrap">{String(error || '')}</pre>
+      <pre className="text-sm whitespace-pre-wrap opacity-80">{String(error || '')}</pre>
     </div>
   )
 
   return (
     <section className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
       {list.map((p) => (
-        <PokemonCard key={p.id} p={p} />
+        <PokemonCard key={p.id} pokemon={p} />
       ))}
       {list.length === 0 && <div className="p-8 text-white/60">데이터가 없습니다.</div>}
     </section>

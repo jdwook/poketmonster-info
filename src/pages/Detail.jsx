@@ -1,52 +1,116 @@
-import { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { useParams, Link } from 'react-router-dom'
-import { fetchPokemonById, selectById, toggleFavorite, selectFavorites } from '../RTK/pokemonSlice'
-
+import { useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import FlipCard from "../components/FlipCard";
+import { selectPokemonById, fetchPokemonById } from "../RTK/pokemonSlice";
 
 export default function Detail() {
-const { id } = useParams()
-const pid = Number(id)
-const dispatch = useDispatch()
-const data = useSelector(selectById(pid))
-const favs = useSelector(selectFavorites)
-const isFav = favs.includes(pid)
+  const { id } = useParams();
+  const numId = Number(id);
+  const dispatch = useDispatch();
+  const p = useSelector((s) => selectPokemonById(s, numId));
 
+  useEffect(() => {
+    if (!p && Number.isFinite(numId)) {
+      dispatch(fetchPokemonById(numId));
+    }
+  }, [dispatch, p, numId]);
 
-useEffect(() => {
-if (!data) dispatch(fetchPokemonById(pid))
-}, [dispatch, pid, data])
+  if (!p) return <div className="p-6">데이터 로딩 중…</div>;
 
+  const front =
+    p.artwork ||
+    p?.sprites?.other?.["official-artwork"]?.front_default ||
+    p?.imageFront || "";
+  const back = p?.imageBack || p?.sprites?.back_default || "";
 
-if (!data) return <div className="p-8">불러오는 중…</div>
+  return (
+    <article className="grid max-w-4xl gap-6 mx-auto md:grid-cols-2">
+      {/* 이미지 */}
+      <div className="p-6 bg-white shadow rounded-xl">
+        <h2 className="mb-3 text-xl font-bold">
+          {p.nameKo || p.name} <span className="text-gray-400">#{p.id}</span>
+        </h2>
+        <FlipCard frontImg={front} backImg={back} name={p.name} />
+      </div>
 
+      {/* 정보 카드 */}
+      <div className="p-6 space-y-5 bg-white shadow rounded-xl">
+        {/* 기본 정보 */}
+        <section>
+          <h3 className="mb-2 text-lg font-semibold">기본 정보</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            {(p.types || []).map((t) => (
+              <span
+                key={t}
+                className="inline-block px-3 py-1 text-sm text-white rounded-full bg-black/90"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
+            <div>키</div><div className="text-right">{p.heightM ?? '-'} m</div>
+            <div>몸무게</div><div className="text-right">{p.weightKg ?? '-'} kg</div>
+            <div>분류</div><div className="text-right">{p.genus || '-'}</div>
+            <div>색</div><div className="text-right">{p.color || '-'}</div>
+          </div>
+        </section>
 
-return (
-<article className="max-w-3xl mx-auto">
-<Link to="/main" className="text-sm text-indigo-300">← 뒤로</Link>
-<div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-6">
-<div className="flex flex-col md:flex-row gap-6">
-<img src={data.imageFront} alt={data.name} className="h-40 object-contain" />
-<img src={data.imageBack} alt={`${data.name} 등`} className="h-40 object-contain" />
-<div className="flex-1">
-<div className="flex items-center gap-3">
-<h1 className="text-2xl font-bold">{data.name}</h1>
-<button
-onClick={() => dispatch(toggleFavorite(pid))}
-className={`text-xs px-2 py-1 rounded-md border ${
-isFav ? 'border-amber-400 text-amber-300' : 'border-white/20 text-white/60'
-}`}
->{isFav ? '★ 찜' : '☆ 찜'}</button>
-</div>
-<p className="mt-2 text-white/70">{data.description}</p>
-<ul className="mt-4 text-sm grid grid-cols-2 gap-2">
-<li className="bg-white/5 rounded p-2">키: {data.height}</li>
-<li className="bg-white/5 rounded p-2">몸무게: {data.weight}</li>
-<li className="bg-white/5 rounded p-2 col-span-2">타입: {data.types.join(', ')}</li>
-</ul>
-</div>
-</div>
-</div>
-</article>
-)
+        {/* 특성 */}
+        <section>
+          <h3 className="mb-2 text-lg font-semibold">특성</h3>
+          {p.abilities?.length ? (
+            <div className="flex flex-wrap gap-2">
+              {p.abilities.map((ab) => (
+                <span key={ab} className="px-2 py-1 text-sm border rounded">
+                  {ab}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm text-gray-500">정보 없음</div>
+          )}
+        </section>
+
+        {/* 스탯 */}
+        <section>
+          <h3 className="mb-2 text-lg font-semibold">능력치</h3>
+          <StatBar label="HP" value={p.stats?.hp} />
+          <StatBar label="ATK" value={p.stats?.atk} />
+          <StatBar label="DEF" value={p.stats?.def} />
+          <StatBar label="SPA" value={p.stats?.spa} />
+          <StatBar label="SPD" value={p.stats?.spd} />
+          <StatBar label="SPE" value={p.stats?.spe} />
+        </section>
+
+        {/* 설명 */}
+        <section>
+          <h3 className="mb-2 text-lg font-semibold">설명</h3>
+          <p className="text-sm leading-6 whitespace-pre-wrap">
+            {p.description || "설명이 없습니다."}
+          </p>
+        </section>
+      </div>
+    </article>
+  );
+}
+
+function StatBar({ label, value = 0 }) {
+  const v = Math.max(0, Math.min(255, Number(value) || 0)); // 기본스탯 상한선 기준
+  const pct = (v / 255) * 100;
+  return (
+    <div className="mb-2">
+      <div className="flex justify-between mb-1 text-sm">
+        <span className="font-medium">{label}</span>
+        <span>{v}</span>
+      </div>
+      <div className="h-2 bg-gray-200 rounded">
+        <div
+          className="h-2 bg-black rounded"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
 }

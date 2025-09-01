@@ -1,0 +1,41 @@
+.poke-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transition: transform 0.3s ease, filter 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+
+  &:hover {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+  }
+
+  .fav-btn {
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    font-size: 18px;
+    transition: transform .2s;
+  }
+  .fav-btn.on { background: #ffe1e6; }
+  .fav-btn:active { transform: scale(0.94); }
+}
+
+.app-title {
+  border-top: 4px solid red;
+  background: black;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}

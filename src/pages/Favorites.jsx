@@ -1,33 +1,20 @@
-import { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { selectFavoriteList, selectFavorites, setFavorites } from '../RTK/pokemonSlice'
-import PokemonCard from '../components/PokemonCard'
-import { loadFavs, saveFavs } from '../utils/localStorage'
+import { useSelector } from "react-redux";
+import PokemonCard from "../components/PokemonCard";
+import { selectFavoritePokemons } from "../RTK/favoriteSlice";
 
+export default function Favorite() {
+  const favList = useSelector(selectFavoritePokemons);
 
-export default function Favorites() {
-const dispatch = useDispatch()
-const favIds = useSelector(selectFavorites)
-const favList = useSelector(selectFavoriteList)
-
-
-useEffect(() => { dispatch(setFavorites(loadFavs())) }, [dispatch])
-useEffect(() => { saveFavs(favIds) }, [favIds])
-useEffect(() => { window.scrollTo(0, 0) }, [])
-
-
-return (
-<section>
-<h2 className="text-xl font-semibold mb-4">내 찜 목록</h2>
-{favList.length === 0 ? (
-<div className="text-white/60">아직 찜한 포켓몬이 없어요.</div>
-) : (
-<div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-{favList.map((p) => (
-<PokemonCard key={p.id} p={p} />
-))}
-</div>
-)}
-</section>
-)
+  return (
+    <section className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
+      {favList.map((poke) => (
+        <PokemonCard key={poke.id} pokemon={poke} />
+      ))}
+      {!favList.length && (
+        <div className="py-10 text-center text-gray-500 col-span-full">
+          찜한 포켓몬이 없습니다.
+        </div>
+      )}
+    </section>
+  );
 }

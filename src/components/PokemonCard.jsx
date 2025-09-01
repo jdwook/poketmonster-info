@@ -1,46 +1,72 @@
-import { Link } from 'react-router-dom'
-import { useDispatch, useSelector } from 'react-redux'
-import { toggleFavorite, selectFavorites } from '../RTK/pokemonSlice'
+import { memo, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import FavoriteButton from "./FavoriteButton";
 
+function PokemonCardBase({ pokemon, priority = false }) {
+  const navigate = useNavigate();
+  const [imgLoading, setImgLoading] = useState(true);
+  const [imgFailed, setImgFailed] = useState(false);
 
-export default function PokemonCard({ p }) {
-const dispatch = useDispatch()
-const favs = useSelector(selectFavorites)
-const isFav = favs.includes(p.id)
+  const goDetail = () => navigate(`/detail/${pokemon.id}`);
 
+  // ✅ 이미지 경로 다중 폴백
+  const imgSrc = useMemo(() => {
+    const s = pokemon?.sprites;
+    return (
+      s?.other?.["official-artwork"]?.front_default ||
+      s?.other?.home?.front_default ||
+      s?.other?.dream_world?.front_default ||
+      s?.front_default ||
+      (pokemon?.id
+        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`
+        : "")
+    );
+  }, [pokemon]);
 
-return (
-<div className="group rounded-2xl border border-white/10 bg-white/5 p-4 hover:bg-white/10 transition">
-<div className="flex items-center justify-between">
-<span className="text-xs text-white/60">#{String(p.id).padStart(3, '0')}</span>
-<button
-onClick={() => dispatch(toggleFavorite(p.id))}
-title={isFav ? '찜 해제' : '찜 추가'}
-className={`text-xs px-2 py-1 rounded-md border ${
-isFav ? 'border-amber-400 text-amber-300' : 'border-white/20 text-white/60'
-}`}
->
-{isFav ? '★ 찜' : '☆ 찜'}
-</button>
-</div>
+  const showLoader = !!imgSrc && imgLoading && !imgFailed;
+  const showPlaceholder = imgFailed || !imgSrc;
 
+  return (
+    <section className="poke-card" onClick={goDetail}>
+      <div className="relative">
+        <FavoriteButton id={pokemon.id} />
+      </div>
 
-<Link to={`/pokemon/${p.id}`} className="block mt-2">
-<img
-src={p.imageFront}
-alt={p.name}
-className="mx-auto h-28 object-contain drop-shadow"
-/>
-<h3 className="mt-3 text-lg font-semibold">{p.name}</h3>
-<p className="text-xs text-white/60 line-clamp-2">{p.description}</p>
-<div className="mt-2 flex gap-2">
-{p.types.map((t) => (
-<span key={t} className="text-[10px] px-2 py-0.5 rounded bg-white/10 border border-white/10">
-{t}
-</span>
-))}
-</div>
-</Link>
-</div>
-)
+      <div className="flex items-center justify-center w-full aspect-square">
+        {showLoader && (
+          <div className="w-24 h-24 bg-gray-200 rounded-full animate-pulse" />
+        )}
+
+        {imgSrc && (
+          <img
+            src={imgSrc}
+            alt={pokemon.name}
+            decoding="async"
+            loading={priority ? "eager" : "auto"}   // 첫 화면 이미지는 즉시 로딩
+            fetchPriority={priority ? "high" : "auto"} // ✅ camelCase 수정
+            width={256}
+            height={256}
+            onLoad={() => setImgLoading(false)}
+            onError={() => {
+              setImgLoading(false);
+              setImgFailed(true);
+            }}
+            className="max-h-full"
+            style={{ opacity: imgLoading ? 0 : 1, transition: "opacity .2s" }}
+          />
+        )}
+
+        {showPlaceholder && (
+          <span className="text-sm text-gray-400">이미지를 불러올 수 없어요</span>
+        )}
+      </div>
+
+      <div className="mt-2 text-center">
+        <p className="font-semibold">{pokemon.nameKo || pokemon.name}</p>
+        <p className="text-xs text-gray-500">#{pokemon.id}</p>
+      </div>
+    </section>
+  );
 }
+
+export default memo(PokemonCardBase);
